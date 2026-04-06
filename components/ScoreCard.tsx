@@ -1,5 +1,8 @@
 "use client";
 
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+
 interface Props {
   score: number;
   regionName: string;
@@ -26,18 +29,29 @@ function getGradeBg(score: number) {
   return "from-red-50 to-orange-50 border-red-200";
 }
 
+function getBadgeClasses(score: number) {
+  if (score >= 80) return "bg-green-100 text-green-700 border-green-300";
+  if (score >= 60) return "bg-blue-100 text-blue-700 border-blue-300";
+  if (score >= 40) return "bg-yellow-100 text-yellow-700 border-yellow-300";
+  return "bg-red-100 text-red-700 border-red-300";
+}
+
 export default function ScoreCard({ score, regionName }: Props) {
   return (
-    <div className={`bg-gradient-to-br ${getGradeBg(score)} border-2 rounded-2xl p-8 text-center shadow-lg`}>
-      <p className="text-gray-500 text-sm mb-1">공공서비스 종합 점수</p>
-      <h2 className="text-xl font-bold text-gray-800 mb-4">{regionName}</h2>
-      <div className={`text-7xl font-black ${getGradeColor(score)} mb-2`}>
-        {score}
-        <span className="text-3xl text-gray-400">/100</span>
-      </div>
-      <p className={`text-lg font-semibold ${getGradeColor(score)}`}>
-        {getGradeLabel(score)}
-      </p>
-    </div>
+    <Card className={`bg-gradient-to-br ${getGradeBg(score)} border-2 rounded-2xl shadow-lg ring-0`}>
+      <CardHeader className="pb-0 text-center">
+        <p className="text-gray-500 text-sm mb-1">공공서비스 종합 점수</p>
+        <CardTitle className="text-xl font-bold text-gray-800">{regionName}</CardTitle>
+      </CardHeader>
+      <CardContent className="text-center">
+        <div className={`text-7xl font-black ${getGradeColor(score)} mb-2`}>
+          {score}
+          <span className="text-3xl text-gray-400">/100</span>
+        </div>
+        <Badge variant="outline" className={`text-sm px-3 py-1 h-auto ${getBadgeClasses(score)}`}>
+          {getGradeLabel(score)}
+        </Badge>
+      </CardContent>
+    </Card>
   );
 }

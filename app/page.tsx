@@ -6,6 +6,7 @@ import ScoreCard from "@/components/ScoreCard";
 import RadarChartComponent from "@/components/RadarChartComponent";
 import CategoryDetail from "@/components/CategoryDetail";
 import AiExplanation from "@/components/AiExplanation";
+import { Separator } from "@/components/ui/separator";
 import type { ScoreResult } from "@/lib/scoring";
 
 export default function Home() {
@@ -103,6 +104,8 @@ export default function Home() {
             {/* AI Explanation */}
             <AiExplanation explanation={explanation} loading={explanationLoading} />
 
+            <Separator className="my-2" />
+
             {/* Category Details */}
             <div>
               <h3 className="text-lg font-bold text-gray-800 mb-4">상세 분석</h3>
@@ -110,7 +113,8 @@ export default function Home() {
             </div>
 
             {/* Data Source */}
-            <div className="text-center text-xs text-gray-400 py-4 border-t border-gray-100">
+            <Separator className="my-2" />
+            <div className="text-center text-xs text-gray-400 py-4">
               <p>데이터 출처: 행정안전부 전국 통합개방데이터 (공공데이터포털)</p>
               <p>자전거 | 교통약자 | 도서관 | 물품보관함 | 신호등 | 민원실 | 버스</p>
               <p className="mt-1">2026 전국 통합데이터 활용 공모전 출품작</p>
