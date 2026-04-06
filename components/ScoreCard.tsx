@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/badge";
 interface Props {
   score: number;
   regionName: string;
+  compareScore?: number;
+  compareRegionName?: string;
 }
 
 function getGradeColor(score: number) {
@@ -36,7 +38,7 @@ function getBadgeClasses(score: number) {
   return "bg-red-100 text-red-700 border-red-300";
 }
 
-export default function ScoreCard({ score, regionName }: Props) {
+function SingleScoreCard({ score, regionName }: { score: number; regionName: string }) {
   return (
     <Card className={`bg-gradient-to-br ${getGradeBg(score)} border-2 rounded-2xl shadow-lg ring-0`}>
       <CardHeader className="pb-0 text-center">
@@ -54,4 +56,62 @@ export default function ScoreCard({ score, regionName }: Props) {
       </CardContent>
     </Card>
   );
+}
+
+export default function ScoreCard({ score, regionName, compareScore, compareRegionName }: Props) {
+  if (compareScore !== undefined && compareRegionName) {
+    const diff = score - compareScore;
+    return (
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Card className={`bg-gradient-to-br ${getGradeBg(score)} border-2 rounded-2xl shadow-lg ring-0`}>
+            <CardHeader className="pb-0 text-center">
+              <p className="text-gray-500 text-sm mb-1">공공서비스 종합 점수</p>
+              <CardTitle className="text-xl font-bold text-gray-800">{regionName}</CardTitle>
+            </CardHeader>
+            <CardContent className="text-center">
+              <div className={`text-6xl font-black ${getGradeColor(score)} mb-2`}>
+                {score}
+                <span className="text-2xl text-gray-400">/100</span>
+              </div>
+              <Badge variant="outline" className={`text-sm px-3 py-1 h-auto ${getBadgeClasses(score)}`}>
+                {getGradeLabel(score)}
+              </Badge>
+            </CardContent>
+          </Card>
+
+          <Card className={`bg-gradient-to-br ${getGradeBg(compareScore)} border-2 rounded-2xl shadow-lg ring-0`}>
+            <CardHeader className="pb-0 text-center">
+              <p className="text-gray-500 text-sm mb-1">공공서비스 종합 점수</p>
+              <CardTitle className="text-xl font-bold text-gray-800">{compareRegionName}</CardTitle>
+            </CardHeader>
+            <CardContent className="text-center">
+              <div className={`text-6xl font-black ${getGradeColor(compareScore)} mb-2`}>
+                {compareScore}
+                <span className="text-2xl text-gray-400">/100</span>
+              </div>
+              <Badge variant="outline" className={`text-sm px-3 py-1 h-auto ${getBadgeClasses(compareScore)}`}>
+                {getGradeLabel(compareScore)}
+              </Badge>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Difference indicator */}
+        <div className="text-center">
+          <span className="inline-flex items-center gap-2 text-sm bg-gray-100 rounded-full px-4 py-2">
+            <span className="font-medium text-gray-600">점수 차이</span>
+            <span className={`font-black text-lg ${diff > 0 ? "text-blue-600" : diff < 0 ? "text-orange-600" : "text-gray-500"}`}>
+              {diff > 0 ? `+${diff}` : diff === 0 ? "0" : diff}점
+            </span>
+            <span className="text-gray-400">
+              ({diff > 0 ? `${regionName} 우세` : diff < 0 ? `${compareRegionName} 우세` : "동일"})
+            </span>
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  return <SingleScoreCard score={score} regionName={regionName} />;
 }
