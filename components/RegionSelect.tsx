@@ -50,7 +50,7 @@ export default function RegionSelect({ value, onChange, disabled }: Props) {
         </SelectTrigger>
         <SelectContent>
           {REGIONS.map((r) => (
-            <SelectItem key={r.code} value={r.code}>
+            <SelectItem key={r.code} value={r.code} label={r.shortName}>
               {r.shortName}
             </SelectItem>
           ))}
@@ -69,7 +69,7 @@ export default function RegionSelect({ value, onChange, disabled }: Props) {
           </SelectTrigger>
           <SelectContent>
             {currentRegion.districts.map((d) => (
-              <SelectItem key={d.code} value={d.code}>
+              <SelectItem key={d.code} value={d.code} label={d.name}>
                 {d.name}
               </SelectItem>
             ))}
