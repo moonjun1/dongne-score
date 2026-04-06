@@ -37,11 +37,11 @@ function normalize(value: number, min: number, max: number): number {
 }
 
 interface RawApiData {
-  bicycle: { stationCount: number; avgBikesPerStation: number; raw: Record<string, number> };
-  disabled: { centerCount: number; availabilityRate: number; raw: Record<string, number> };
+  bicycle: { stationCount: number; avgBikesPerStation: number; fallback?: boolean; raw: Record<string, number> };
+  disabled: { centerCount: number; availabilityRate: number; fallback?: boolean; raw: Record<string, number> };
   library: { libraryCount: number; usageRate: number; raw: Record<string, number> };
-  locker: { lockerLocationCount: number; totalAvailableLockers: number; raw: Record<string, number> };
-  traffic: { intersectionCount: number; available: boolean; raw: Record<string, number> };
+  locker: { lockerLocationCount: number; totalAvailableLockers: number; fallback?: boolean; raw: Record<string, number> };
+  traffic: { intersectionCount: number; available: boolean; fallback?: boolean; raw: Record<string, number> };
   civil: { officeCount: number; avgWaiting: number; available: boolean; raw: Record<string, number> };
   bus: { routeCount: number; stopCount: number; available: boolean; raw: Record<string, number> };
 }
@@ -53,14 +53,18 @@ export function calculateScores(
 ): ScoreResult {
   const categories: CategoryScore[] = [];
 
+  // fallback 시 시도 전체 기준 표시를 위한 접미사
+  const sidoName = regionName.split(" ")[0]; // "서울 중랑구" → "서울"
+
   // 1. 자전거
   const bicycleScore = normalize(data.bicycle.stationCount, NORMALIZATION.bicycle.min, NORMALIZATION.bicycle.max);
+  const bicycleSuffix = data.bicycle.fallback ? ` (${sidoName} 전체 기준)` : "";
   categories.push({
     name: "bicycle",
     nameKo: "공영자전거",
     score: bicycleScore,
     icon: "🚲",
-    description: `대여소 ${data.bicycle.stationCount}개, 평균 ${data.bicycle.avgBikesPerStation.toFixed(1)}대/대여소`,
+    description: `대여소 ${data.bicycle.stationCount}개, 평균 ${data.bicycle.avgBikesPerStation.toFixed(1)}대/대여소${bicycleSuffix}`,
     rawData: data.bicycle.raw,
     available: true,
   });
@@ -75,7 +79,7 @@ export function calculateScores(
     nameKo: "교통약자 지원",
     score: disabledScore,
     icon: "♿",
-    description: `센터 ${data.disabled.centerCount}개, 차량 가용률 ${(data.disabled.availabilityRate * 100).toFixed(0)}%`,
+    description: `센터 ${data.disabled.centerCount}개, 차량 가용률 ${(data.disabled.availabilityRate * 100).toFixed(0)}%${data.disabled.fallback ? ` (${sidoName} 전체 기준)` : ""}`,
     rawData: data.disabled.raw,
     available: true,
   });
@@ -103,7 +107,7 @@ export function calculateScores(
     nameKo: "공영 물품보관함",
     score: lockerScore,
     icon: "📦",
-    description: `보관함 ${data.locker.lockerLocationCount}곳, 사용가능 ${data.locker.totalAvailableLockers}칸`,
+    description: `보관함 ${data.locker.lockerLocationCount}곳, 사용가능 ${data.locker.totalAvailableLockers}칸${data.locker.fallback ? ` (${sidoName} 전체 기준)` : ""}`,
     rawData: data.locker.raw,
     available: true,
   });
@@ -116,7 +120,7 @@ export function calculateScores(
       nameKo: "교통안전 신호등",
       score: trafficScore,
       icon: "🚦",
-      description: `스마트 교차로 ${data.traffic.intersectionCount}개`,
+      description: `스마트 교차로 ${data.traffic.intersectionCount}개${data.traffic.fallback ? ` (${sidoName} 전체 기준)` : ""}`,
       rawData: data.traffic.raw,
       available: true,
     });

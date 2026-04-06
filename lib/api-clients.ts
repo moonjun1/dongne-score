@@ -12,6 +12,16 @@ const BASE_URLS = {
   bus: "https://apis.data.go.kr/B551982/rte",
 };
 
+/** 구 단위 코드 → 시도 코드 (앞 2자리 + "00000000") */
+function getSidoCode(stdgCd: string): string {
+  return stdgCd.substring(0, 2) + "00000000";
+}
+
+/** 시도 코드인지 판별 (XX00000000 형태) */
+function isSidoCode(stdgCd: string): boolean {
+  return stdgCd.substring(2) === "00000000";
+}
+
 async function fetchApi(baseUrl: string, path: string, stdgCd: string, numOfRows = 1000, skipStdgCd = false) {
   const stdgParam = skipStdgCd ? "" : `&stdgCd=${stdgCd}`;
   const url = `${baseUrl}/${path}?serviceKey=${API_KEY}&type=json&numOfRows=${numOfRows}&pageNo=1${stdgParam}`;
@@ -51,10 +61,21 @@ async function fetchBicycleApi(path: string, lcgvmnInstCd: string, numOfRows = 1
 
 // === 1. 공영자전거 ===
 export async function fetchBicycleData(stdgCd: string) {
-  const [stations, availability] = await Promise.all([
+  let [stations, availability] = await Promise.all([
     fetchBicycleApi("inf_101_00010001_v2", stdgCd),
     fetchBicycleApi("inf_101_00010002_v2", stdgCd),
   ]);
+
+  let fallback = false;
+  // 구 단위에서 데이터 없으면 시도 코드로 재시도
+  if (!isSidoCode(stdgCd) && (!stations || (stations.totalCount ?? 0) === 0)) {
+    const sidoCode = getSidoCode(stdgCd);
+    [stations, availability] = await Promise.all([
+      fetchBicycleApi("inf_101_00010001_v2", sidoCode),
+      fetchBicycleApi("inf_101_00010002_v2", sidoCode),
+    ]);
+    fallback = true;
+  }
 
   const stationCount = stations?.totalCount ?? 0;
   const items = Array.isArray(availability?.item) ? availability.item : availability?.item ? [availability.item] : [];
@@ -64,16 +85,27 @@ export async function fetchBicycleData(stdgCd: string) {
   return {
     stationCount,
     avgBikesPerStation: avgAvailability,
+    fallback,
     raw: { stationCount, totalParked, dataPoints: items.length },
   };
 }
 
 // === 2. 교통약자 이동지원 ===
 export async function fetchDisabledTransportData(stdgCd: string) {
-  const [centers, vehicles] = await Promise.all([
+  let [centers, vehicles] = await Promise.all([
     fetchApi(BASE_URLS.disabled, "center_info_v2", stdgCd),
     fetchApi(BASE_URLS.disabled, "info_vehicle_use_v2", stdgCd),
   ]);
+
+  let fallback = false;
+  if (!isSidoCode(stdgCd) && (!centers || (centers.totalCount ?? 0) === 0)) {
+    const sidoCode = getSidoCode(stdgCd);
+    [centers, vehicles] = await Promise.all([
+      fetchApi(BASE_URLS.disabled, "center_info_v2", sidoCode),
+      fetchApi(BASE_URLS.disabled, "info_vehicle_use_v2", sidoCode),
+    ]);
+    fallback = true;
+  }
 
   const centerCount = centers?.totalCount ?? 0;
   const vItems = Array.isArray(vehicles?.item) ? vehicles.item : vehicles?.item ? [vehicles.item] : [];
@@ -92,6 +124,7 @@ export async function fetchDisabledTransportData(stdgCd: string) {
     totalVehicles,
     availableVehicles,
     availabilityRate,
+    fallback,
     raw: { centerCount, totalVehicles, availableVehicles },
   };
 }
@@ -131,10 +164,20 @@ export async function fetchLibraryData(stdgCd: string) {
 
 // === 4. 공영 물품보관함 ===
 export async function fetchLockerData(stdgCd: string) {
-  const [info, realtime] = await Promise.all([
+  let [info, realtime] = await Promise.all([
     fetchApi(BASE_URLS.locker, "locker_info_v2", stdgCd),
     fetchApi(BASE_URLS.locker, "locker_realtime_use_v2", stdgCd),
   ]);
+
+  let fallback = false;
+  if (!isSidoCode(stdgCd) && (!info || (info.totalCount ?? 0) === 0)) {
+    const sidoCode = getSidoCode(stdgCd);
+    [info, realtime] = await Promise.all([
+      fetchApi(BASE_URLS.locker, "locker_info_v2", sidoCode),
+      fetchApi(BASE_URLS.locker, "locker_realtime_use_v2", sidoCode),
+    ]);
+    fallback = true;
+  }
 
   const lockerLocationCount = info?.totalCount ?? 0;
   const rItems = Array.isArray(realtime?.item) ? realtime.item : realtime?.item ? [realtime.item] : [];
@@ -149,17 +192,27 @@ export async function fetchLockerData(stdgCd: string) {
   return {
     lockerLocationCount,
     totalAvailableLockers: totalAvailable,
+    fallback,
     raw: { lockerLocationCount, totalAvailable, dataPoints: rItems.length },
   };
 }
 
 // === 5~7: 신호등, 민원실, 버스 (API 활성화 후 추가) ===
 export async function fetchTrafficLightData(stdgCd: string) {
-  const data = await fetchApi(BASE_URLS.traffic, "crsrd_map_info", stdgCd);
-  if (!data) return { intersectionCount: 0, available: false, raw: { intersectionCount: 0 } };
+  let data = await fetchApi(BASE_URLS.traffic, "crsrd_map_info", stdgCd);
+
+  let fallback = false;
+  if (!isSidoCode(stdgCd) && (!data || (data.totalCount ?? 0) === 0)) {
+    const sidoCode = getSidoCode(stdgCd);
+    data = await fetchApi(BASE_URLS.traffic, "crsrd_map_info", sidoCode);
+    fallback = true;
+  }
+
+  if (!data) return { intersectionCount: 0, available: false, fallback: false, raw: { intersectionCount: 0 } };
   return {
     intersectionCount: data.totalCount ?? 0,
     available: true,
+    fallback,
     raw: { intersectionCount: data.totalCount },
   };
 }
