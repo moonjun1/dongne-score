@@ -18,8 +18,19 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "stdgCd parameter required" }, { status: 400 });
   }
 
-  const region = REGIONS.find((r) => r.code === stdgCd);
-  const regionName = region?.name ?? stdgCd;
+  // 시도 또는 구/군 이름 찾기
+  let regionName = stdgCd;
+  for (const region of REGIONS) {
+    if (region.code === stdgCd) {
+      regionName = region.name;
+      break;
+    }
+    const district = region.districts.find((d) => d.code === stdgCd);
+    if (district) {
+      regionName = `${region.shortName} ${district.name}`;
+      break;
+    }
+  }
 
   try {
     // 7종 API 병렬 호출

@@ -127,7 +127,7 @@ export default function Home() {
           <div className="text-center py-16">
             <p className="text-6xl mb-4">🏘️</p>
             <p className="text-gray-400 text-lg">지역을 선택하면 공공서비스 점수를 분석합니다</p>
-            <p className="text-gray-300 text-sm mt-2">전국 17개 시도 분석 가능</p>
+            <p className="text-gray-300 text-sm mt-2">전국 시도 → 구/군 단위 분석 가능</p>
           </div>
         )}
       </div>

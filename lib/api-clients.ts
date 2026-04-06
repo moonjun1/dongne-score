@@ -1,3 +1,5 @@
+import { getStdgPrefix } from "./regions";
+
 const API_KEY = process.env.DATA_GO_KR_API_KEY!;
 
 const BASE_URLS = {
@@ -97,7 +99,7 @@ export async function fetchDisabledTransportData(stdgCd: string) {
 // === 3. 공공도서관 ===
 export async function fetchLibraryData(stdgCd: string) {
   // 도서관 API는 시도 코드로 필터 안 됨 → 전체 조회 후 로컬 필터
-  const stdgPrefix = stdgCd.substring(0, 2);
+  const stdgPrefix = getStdgPrefix(stdgCd);
   const [info, realtime] = await Promise.all([
     fetchApi(BASE_URLS.library, "info_v2", stdgCd, 1000, true),
     fetchApi(BASE_URLS.library, "rlt_rdrm_info_v2", stdgCd, 1000, true),
@@ -164,7 +166,7 @@ export async function fetchTrafficLightData(stdgCd: string) {
 
 export async function fetchCivilServiceData(stdgCd: string) {
   // 민원실 API는 시도 코드(10자리)로 필터 안 됨 → 전체 조회 후 로컬 필터
-  const stdgPrefix = stdgCd.substring(0, 2); // "11" for 서울
+  const stdgPrefix = getStdgPrefix(stdgCd); // "11" for 서울
   const [info, realtime] = await Promise.all([
     fetchApi(BASE_URLS.civil, "cso_info_v2", stdgCd, 1000, true),
     fetchApi(BASE_URLS.civil, "cso_realtime_v2", stdgCd, 1000, true),
@@ -191,7 +193,7 @@ export async function fetchCivilServiceData(stdgCd: string) {
 
 export async function fetchBusData(stdgCd: string) {
   // 버스 API도 시도 코드로 필터 안 됨 → 전체 조회 후 로컬 필터
-  const stdgPrefix = stdgCd.substring(0, 2);
+  const stdgPrefix = getStdgPrefix(stdgCd);
   const [routes, stops] = await Promise.all([
     fetchApi(BASE_URLS.bus, "mst_info", stdgCd, 1000, true),
     fetchApi(BASE_URLS.bus, "ps_info", stdgCd, 100, true),
